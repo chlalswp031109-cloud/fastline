@@ -6,7 +6,7 @@
 <title>FASTLINE 공정관리</title>
 <meta name="claude:search" content="FASTLINE 홈페이지입니다. 공정표 엑셀을 끌어다 놓거나 표에 직접 입력하면 표에 직접 입력하면 CPM으로 주공정선과 여유시간을 계산하고, 비용경사 순으로 크래싱해 지체상금과 비교한 최적 단축일을 보여주는 공정관리 도구입니다. 공정 네트워크, 간트차트, 시간-비용 그래프, 단축 단계표가 한 화면에 있습니다. 건설 공기단축 계산기, CPM 크래싱 시뮬레이터라고도 부릅니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 현장 공무 담당자가 쓰는 정확한 계산 도구, 군더더기 없이
    IDEA: 도면 위에서 돌아가는 공정 네트워크와 간트 — FASTLINE 랜딩과 같은 세계
@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.12em;font-size:17px;color:var(--ink);text-decoration:none}
 .links{display:flex;flex-wrap:wrap;gap:2px;font-size:14px;font-weight:500}.links a{padding:10px 12px;color:var(--mut);text-decoration:none;border-radius:999px;transition:color .15s,background .15s}.links a:hover{color:var(--ink);background:var(--soft)}
 .top{position:relative;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--blue) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--blue) 9%,transparent) 1px,transparent 1px);background-size:40px 40px;border-bottom:1px solid var(--line)}
-.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:40px;align-items:center;padding:56px 0 72px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:40px;align-items:center;padding:72px 0 80px}
 .hgrid h1{font-size:clamp(36px,5vw,60px);line-height:1.12;font-weight:800;letter-spacing:-.045em}
 .hgrid h1 em{font-style:normal;color:var(--red)}
 .lead{font-family:'Noto Sans KR',sans-serif;font-size:17px;line-height:1.8;color:var(--mut);margin:22px 0 0;max-width:520px}
@@ -56,15 +56,198 @@ button,input,select,textarea{font:inherit;color:inherit}
 #app{padding-top:32px;scroll-margin-top:8px}#app.show{animation:appIn .6s cubic-bezier(.2,.7,.2,1) both}
 @keyframes appIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 </style>
-<header class="top">
+<style>
+.sc{position:relative;width:100%;aspect-ratio:648/407;max-height:100vh;overflow:hidden;user-select:none;-webkit-user-select:none;background:var(--card);color:var(--ink);container-type:inline-size;font-family:'Jost','Noto Sans KR',sans-serif;border-bottom:1px solid var(--line)}
+@media (hover:hover) and (min-width:760px){.sc{cursor:none}.sc button,.sc a{cursor:none}}
+.sc .ly{position:absolute;inset:0;overflow:hidden;pointer-events:none;will-change:clip-path;transition:clip-path 720ms cubic-bezier(.76,0,.24,1);z-index:1}
+.sc .ly.hov{z-index:2}.sc .ly.act{z-index:3}
+.sc .ly svg{display:block;width:100%;height:100%;transform:scale(1.03);transition:transform 900ms cubic-bezier(.22,1,.36,1)}.sc .ly.act svg{transform:scale(1)}
+.sc .ly .dw{stroke-dasharray:1400;stroke-dashoffset:1400}.sc .ly.act .dw,.sc .ly.hov .dw{animation:scDraw 1.6s .25s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes scDraw{to{stroke-dashoffset:0}}
+.sc .ly .fi{opacity:0}.sc .ly.act .fi{animation:scFade .6s forwards}.sc .ly.act .fi.d1{animation-delay:.9s}.sc .ly.act .fi.d2{animation-delay:1.3s}
+@keyframes scFade{to{opacity:1}}
+.sc .scrim{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(6,10,22,.25),rgba(6,10,22,0) 40%,rgba(6,10,22,.5));opacity:0;transition:opacity 550ms}
+.sc .divs{position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity 420ms}.sc .divs i{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.sc .hits{position:absolute;inset:0;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.sc .hits button{border:0;background:transparent;height:100%;outline:none}.sc .hits button:focus-visible{box-shadow:inset 0 0 0 2px var(--blue)}
+.sc .back{position:absolute;inset:0;z-index:18;border:0;background:transparent;display:none}
+.sc .chrome{position:absolute;inset:0;z-index:20;pointer-events:none;transition:color .5s}
+.sc.open .chrome,.sc.open .ctit{color:#fff}
+.sc .wht{position:absolute;inset:0;z-index:21;pointer-events:none;color:#fff;transition:clip-path 720ms cubic-bezier(.76,0,.24,1)}.sc .wht *{pointer-events:none!important}.sc .wht h1 em{color:#FF8A6B}.sc .wht .snav a{opacity:.8}.sc.open .wht{display:none}
+@media (max-width:759px){.sc .wht{display:none}}
+.sc .brand{pointer-events:auto;position:absolute;left:2.78%;top:4.18%;display:inline-flex;align-items:center;gap:.8cqw;border:0;background:none;color:inherit;padding:0;font:500 1.46cqw/1 'Jost',sans-serif;letter-spacing:.14em}
+.sc .tag{position:absolute;left:27.01%;top:4.18%;margin:0;font:400 1.32cqw/1.4 'Noto Sans KR',sans-serif}
+.sc .snav{pointer-events:auto;position:absolute;left:27.01%;top:12.5%;display:flex;gap:1.3cqw;font:400 1.02cqw/1 'Noto Sans KR',sans-serif}
+.sc .snav a{color:inherit;opacity:.62;text-decoration:none;transition:opacity .2s}.sc .snav a:hover{opacity:1}
+.sc h1{position:absolute;left:52.78%;top:5.2%;width:45%;margin:0;font:300 3.7cqw/1.16 'Noto Sans KR',sans-serif;letter-spacing:-.04em}
+.sc h1 span{display:block;overflow:hidden}.sc h1 span>span{display:block;transform:translateY(105%);transition:transform 800ms cubic-bezier(.22,1,.36,1)}
+.sc.in h1 span>span{transform:none}.sc.in h1 span:nth-child(2)>span{transition-delay:.12s}
+.sc h1 b{font-weight:700}.sc h1 em{font-style:normal;font-weight:700;color:var(--red)}.sc.open h1 em{color:#FF8A6B}
+.sc .pill{pointer-events:auto;position:absolute;left:52.62%;top:25%;height:3cqw;min-width:15cqw;padding:0 1.5cqw;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:500 1.02cqw/1 'Noto Sans KR',sans-serif;letter-spacing:.02em;display:inline-flex;align-items:center;justify-content:center;gap:.7cqw;transform-origin:left center;transform:scaleX(.45);opacity:0;transition:background .35s,color .35s,border-color .35s,opacity .55s .32s,transform .65s .32s cubic-bezier(.22,1,.36,1)}
+.sc.in .pill{opacity:1;transform:none}.sc .pill:hover{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sc.open .pill{background:#fff;color:#0A1428;border-color:#fff}.sc.open .pill:hover{background:#DDE3F0}
+.sc .fade{opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s cubic-bezier(.22,1,.36,1)}.sc.in .fade{opacity:1;transform:none}
+.sc .titles{position:absolute;inset:0;z-index:15;pointer-events:none}
+.sc .ct{position:absolute;bottom:6.14%;font:400 2.5cqw/1.2 'Noto Sans KR',sans-serif;letter-spacing:-.03em;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .62s cubic-bezier(.22,1,.36,1)}
+.sc .ct small{display:block;font:500 1.02cqw/1 'Jost',sans-serif;letter-spacing:.16em;margin-bottom:1cqw;color:var(--mut)}
+.sc.in:not(.open) .ct{opacity:1;transform:none}
+.sc .ct.lit{color:#fff}.sc .ct.lit small{color:#9FB2E8}
+.sc .ctit{position:absolute;z-index:22;left:2.78%;bottom:6.14%;font:500 3.1cqw/1.15 'Noto Sans KR',sans-serif;letter-spacing:-.035em;color:#fff;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .55s .16s,transform .65s .16s cubic-bezier(.22,1,.36,1)}
+.sc .ctit small{display:block;font:500 1.02cqw/1 'Jost',sans-serif;letter-spacing:.16em;margin-bottom:1cqw;color:#9FB2E8}
+.sc .desc{position:absolute;z-index:22;left:52.1%;bottom:6.4%;width:25%;margin:0;color:rgba(255,255,255,.92);font:300 1.2cqw/1.6 'Noto Sans KR',sans-serif;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .55s .22s,transform .65s .22s cubic-bezier(.22,1,.36,1)}
+.sc .bub{position:absolute;z-index:25;left:69.5%;top:39.2%;width:17.8cqw;height:17.8cqw;border:0;padding:0;background:none;border-radius:50%;opacity:0;transform:scale(.76);pointer-events:none;transition:opacity .52s .18s,transform .68s .18s cubic-bezier(.22,1,.36,1)}
+.sc .bub .in{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.35);background:#0B1430}
+.sc .bub svg{display:block;width:100%;height:100%;transition:transform .5s}.sc .bub:hover svg{transform:scale(1.06)}
+.sc .bub .arr{position:absolute;right:1%;bottom:2%;width:4.35cqw;height:4.35cqw;border-radius:50%;background:#fff;color:#0A1428;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);transition:transform .3s}
+.sc .bub:hover .arr{transform:translate(2px,2px) scale(1.05)}
+.sc .bub .nx{position:absolute;left:50%;top:-2.4cqw;transform:translateX(-50%);white-space:nowrap;color:rgba(255,255,255,.8);font:400 .98cqw/1 'Noto Sans KR',sans-serif}
+.sc .hint{position:absolute;z-index:25;right:2.78%;bottom:6.4%;display:inline-flex;align-items:center;gap:.5cqw;border:0;background:none;padding:0;color:rgba(255,255,255,.92);font:400 1.2cqw/1 'Noto Sans KR',sans-serif;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .5s .26s,transform .6s .26s cubic-bezier(.22,1,.36,1)}
+.sc .hint svg{transition:transform .3s}.sc .hint:hover svg{transform:translate(2px,2px)}
+.sc.open .scrim{opacity:1}.sc.open .divs{opacity:0}.sc.open .hits{display:none}.sc.open .back{display:block}
+.sc.open .ctit,.sc.open .desc,.sc.open .hint{opacity:1;transform:none}.sc.open .bub{opacity:1;transform:none;pointer-events:auto}.sc.open .hint{pointer-events:auto}
+.sc .cur{position:absolute;left:0;top:0;z-index:50;width:3cqw;height:3cqw;pointer-events:none;opacity:0;transition:opacity .18s;color:#fff;mix-blend-mode:difference;display:none}
+@media (hover:hover) and (min-width:760px){.sc .cur{display:block}}
+.sc .cur i{display:block;width:100%;height:100%;transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.sc .cur.h i{transform:scale(1.05) rotate(45deg)}.sc .cur.p i{transform:scale(.82) rotate(90deg)}
+@media (max-width:759px){
+.sc{aspect-ratio:auto;max-height:none;container-type:normal;padding:20px 16px 28px;display:flex;flex-direction:column;gap:18px}
+.sc .ly,.sc .scrim,.sc .divs,.sc .hits,.sc .back,.sc .titles,.sc .ctit,.sc .desc,.sc .bub,.sc .hint,.sc .cur{display:none!important}
+.sc .chrome{position:static;display:flex;flex-direction:column;gap:14px;color:var(--ink)!important}
+.sc .brand,.sc .tag,.sc .snav,.sc h1,.sc .pill{position:static;width:auto}
+.sc .brand{font-size:16px;gap:8px}.sc .tag{font-size:14px;color:var(--mut)}.sc .snav{gap:14px;font-size:14px;flex-wrap:wrap}
+.sc h1{font-size:34px;line-height:1.2}.sc .pill{height:48px;font-size:15px;align-self:flex-start;padding:0 22px}
+.sc .mob{display:grid!important}}
+.sc .mob{display:none;grid-template-columns:1fr;gap:10px}
+.sc .mob button{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;font:inherit}
+.sc .mob button span.th{flex:0 0 84px;height:60px;border-radius:10px;overflow:hidden;background:#0B1430}
+.sc .mob button span.th svg{width:100%;height:100%;display:block}
+.sc .mob b{display:block;font:700 16px/1.3 'Noto Sans KR',sans-serif}.sc .mob small{display:block;font-size:13px;color:var(--mut);margin-top:3px;line-height:1.5}
+.mobsheet{position:fixed;inset:0;z-index:100;background:#0B1430;color:#fff;display:none;flex-direction:column}
+.mobsheet.on{display:flex}.mobsheet .pic{flex:1;min-height:0}.mobsheet .pic svg{width:100%;height:100%}
+.mobsheet .tx{padding:20px 18px 28px;display:flex;flex-direction:column;gap:12px}
+.mobsheet .tx p{margin:0;font:300 15px/1.7 'Noto Sans KR',sans-serif;color:rgba(255,255,255,.9)}
+.mobsheet .row{display:flex;gap:8px}.mobsheet button{min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;font:600 14px 'Noto Sans KR',sans-serif}
+@media (prefers-reduced-motion:reduce){.sc *{transition:none!important;animation:none!important}.sc .ly .dw{stroke-dashoffset:0}.sc .ly .fi{opacity:1}}
+</style>
+<section class="sc" id="sc" aria-label="FASTLINE 기능 소개">
+<div id="scLayers"></div>
+<div class="scrim" aria-hidden="true"></div>
+<div class="divs" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
+<div class="hits" id="scHits" role="list"></div>
+<button class="back" id="scBack" type="button" aria-label="네 칸 보기로 돌아가기"></button>
+<header class="chrome">
+<button class="brand fade" type="button" id="scBrand" aria-label="FASTLINE 처음 화면"><svg viewBox="0 0 28 28" style="width:2.2cqw;height:2.2cqw;min-width:22px;min-height:22px" aria-hidden="true"><rect width="28" height="28" rx="8" fill="currentColor"/><path d="M6 18h5l4-8h7" stroke="#FF6A45" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FASTLINE</button>
+<p class="tag fade" style="transition-delay:.14s">AI 공기단축<br>지체상금 관리 플랫폼</p>
+<nav class="snav fade" style="transition-delay:.2s" aria-label="페이지 메뉴"><a href="#start">바로 분석</a><a href="#penalty">지체상금</a><a href="#how">도입</a><a href="#contact">문의</a></nav>
+<h1><span><span>공정표 하나로</span></span><span><span><b>준공일</b>을 <em>지킵니다</em></span></span></h1>
+<button class="pill" type="button" id="scCta">기능 둘러보기 <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5 12.5 12.5M12.5 12.5V5.2M12.5 12.5H5.2" stroke="currentColor" stroke-width="1.6"/></svg></button>
+<div class="mob" id="scMob"></div>
+</header>
+<div class="wht" id="scWht" aria-hidden="true"></div>
+<div class="titles" id="scTitles" aria-hidden="true"></div>
+<div class="ctit" id="scTit" aria-live="polite"></div>
+<p class="desc" id="scDesc"></p>
+<button class="bub" type="button" id="scBub" tabindex="-1"><span class="nx" id="scNx"></span><span class="in" id="scBubIn"></span><span class="arr"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5 12.5 12.5M12.5 12.5V5.2M12.5 12.5H5.2" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<button class="hint" type="button" id="scHint" tabindex="-1">아래에서 직접 분석해보기 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5 12.5 12.5M12.5 12.5V5.2M12.5 12.5H5.2" stroke="currentColor" stroke-width="1.5"/></svg></button>
+<div class="cur" id="scCur" aria-hidden="true"><i><svg viewBox="0 0 28 28" width="100%" height="100%"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 1v9M14 18v9M1 14h9M18 14h9" stroke="currentColor" stroke-width="1.6"/><circle cx="14" cy="14" r="1.8" fill="#FF6A45"/></svg></i></div>
+</section>
+<div class="mobsheet" id="mobSheet" role="dialog" aria-modal="true" aria-label="기능 자세히 보기"><div class="pic" id="msPic"></div><div class="tx"><b id="msTit" style="font:700 22px/1.3 'Noto Sans KR',sans-serif"></b><p id="msDesc"></p><div class="row"><button type="button" id="msNext">다음 →</button><button type="button" id="msClose">닫기</button></div></div></div>
+<script>
+{
+const S=[
+ {id:'upload',top:'STEP 01',bot:'공정표 업로드',desc:'MS Project·P6에서 내보낸 엑셀이나 직접 만든 표를 끌어다 놓으면 됩니다. 머리글이 조금 달라도 코드·공기·비용·선행작업 열을 알아서 찾아 읽습니다.'},
+ {id:'cpm',top:'STEP 02',bot:'주공정선 분석',desc:'전진·후진 계산으로 모든 공정의 여유시간을 구하고, 하루라도 늦으면 준공이 밀리는 주공정선(CP)을 빨간 선으로 표시합니다.'},
+ {id:'crash',top:'STEP 03',bot:'최소비용 단축',desc:'주공정선 위에서 비용경사가 가장 낮은 공정부터 하루씩 줄입니다. 병행 주공정선이 생기면 두 경로를 함께 줄이는 조합을 찾습니다.'},
+ {id:'penalty',top:'STEP 04',bot:'지체상금 비교',desc:'단축 비용과 지체상금을 같은 그래프에 올려 총비용이 가장 낮은 날을 최적 단축일로 제시합니다. 더 당기면 손해인 지점까지 보여줍니다.'}
+];
+const G=`<defs><pattern id="g$" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="rgba(124,149,255,.13)" stroke-width="1"/></pattern><marker id="r$" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.5 9.5 5 1 8.5Z" fill="#FF6A45"/></marker><marker id="w$" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.5 9.5 5 1 8.5Z" fill="#7C8DB5"/></marker></defs><rect width="1296" height="814" fill="#0B1430"/><rect width="1296" height="814" fill="url(#g$)"/>`;
+const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
+function art(id,u){
+  const g=G.replace(/\$/g,u),mono='font-family="Geist Mono,monospace"',kr='font-family="Noto Sans KR,sans-serif"';
+  if(id==='upload'){
+    const rows=[['A','작업 A','2','1','5.0',''],['B','작업 B','3','2','4.0',''],['C','작업 C','4','2','6.0',''],['D','작업 D','5','3','4.0','A,B,C'],['E','작업 E','6','3','3.0','A,B,C'],['F','작업 F','4','2','3.0','B,C'],['G','작업 G','3','2','2.3','C']];
+    const cx=[92,156,288,372,456,566],x0=72,y0=300,rh=42,TW=620;
+    let s=`<rect x="${x0}" y="${y0-46}" width="${TW}" height="${46+rows.length*rh}" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.35)"/>`;
+    s+=`<rect x="${x0}" y="${y0-46}" width="${TW}" height="46" fill="#2347E6"/>`;
+    ['코드','공정명','정상','특급','특급비용','선행'].forEach((h,j)=>s+=T(cx[j],y0-16,h,`fill="#fff" font-size="17" font-weight="700" ${kr}`));
+    rows.forEach((r,i)=>{const y=y0+i*rh;s+=`<line x1="${x0}" x2="${x0+TW}" y1="${y+rh}" y2="${y+rh}" stroke="rgba(255,255,255,.14)"/>`;r.forEach((c,j)=>s+=T(cx[j],y+28,c,`fill="${j?'rgba(255,255,255,.82)':'#9FB2E8'}" font-size="17" ${j===1?kr:mono}`))});
+    [140,272,356,440,550].forEach(x=>s+=`<line x1="${x}" x2="${x}" y1="${y0-46}" y2="${y0+rows.length*rh}" stroke="rgba(255,255,255,.12)"/>`);
+    s+=`<g class="fi d1"><rect x="740" y="330" width="130" height="170" rx="14" fill="#1D6F42"/><path d="M740 366h130" stroke="rgba(255,255,255,.25)"/>${T(805,455,'X',`text-anchor="middle" fill="#fff" font-size="86" font-weight="700" font-family="Geist,sans-serif"`)}${T(805,535,'.xlsx',`text-anchor="middle" fill="#9FB2E8" font-size="20" ${mono}`)}</g>`;
+    s+=`<path class="dw" d="M732 415H704" stroke="#FF6A45" stroke-width="3" marker-end="url(#r${u})"/>`;
+    return g+s;
+  }
+  if(id==='cpm'){
+    const N={S:[90,500],A:[260,400],C:[260,600],B:[460,500],D:[660,400],E:[660,600],F:[860,500]};
+    const lab={S:'착공',A:'토공사',C:'가설',B:'기초',D:'골조',E:'설비',F:'준공'};
+    let s='';const ed=(a,b,cp)=>{const[x1,y1]=N[a],[x2,y2]=N[b];const sx=x1+(a==='S'?44:70),ex=x2-(b==='F'?46:72),mx=(sx+ex)/2;return`<path ${cp?'class="dw"':''} d="M${sx} ${y1}H${mx}V${y2}H${ex}" fill="none" stroke="${cp?'#FF6A45':'#7C8DB5'}" stroke-width="${cp?4:2}" ${cp?'':'stroke-dasharray="6 7"'} marker-end="url(#${cp?'r':'w'}${u})"/>`};
+    s+=ed('S','C',0)+ed('C','B',0)+ed('C','E',0)+ed('E','F',0)+ed('S','A',1)+ed('A','B',1)+ed('B','D',1)+ed('D','F',1);
+    Object.entries(N).forEach(([k,[x,y]])=>{if(k==='S'||k==='F'){s+=`<circle cx="${x}" cy="${y}" r="44" fill="#fff"/>${T(x,y+7,lab[k],`text-anchor="middle" fill="#0B1430" font-size="20" font-weight="700" ${kr}`)}`;return}
+      const cp='ABD'.includes(k);s+=`<rect x="${x-70}" y="${y-40}" width="140" height="80" rx="14" fill="${cp?'rgba(255,106,69,.14)':'rgba(255,255,255,.05)'}" stroke="${cp?'#FF6A45':'rgba(255,255,255,.4)'}" stroke-width="${cp?2.5:1.5}"/>${T(x,y+8,lab[k],`text-anchor="middle" fill="#fff" font-size="22" font-weight="700" ${kr}`)}${T(x,y+30,cp?'CRITICAL':(k==='C'?'TF 5':'TF 25'),`text-anchor="middle" fill="${cp?'#FF8A6B':'#9FB2E8'}" font-size="12" ${mono}`)}`});
+    return g+s+`<g class="fi d2">${T(90,330,'CP  착공 → 토공사 → 기초 → 골조 → 준공',`fill="#FF8A6B" font-size="20" ${kr}`)}</g>`;
+  }
+  if(id==='crash'){
+    const bars=[['토공사',0,20,1],['가설',0,40,0],['기초',20,45,1],['골조',45,105,1,8],['설비',45,80,0],['내부마감',105,150,1,5]];
+    const X=d=>120+d*4.6,y0=236;let s=`<line x1="${X(137)}" x2="${X(137)}" y1="${y0-30}" y2="${y0+bars.length*58}" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/>${T(X(137)+8,y0-14,'계약 137일',`fill="#fff" font-size="16" ${kr}`)}`;
+    bars.forEach(([n,a,b,cp,cut],i)=>{const y=y0+i*58;s+=T(40,y+26,n,`fill="rgba(255,255,255,.8)" font-size="17" ${kr}`);
+      s+=`<rect x="${X(a)}" y="${y+6}" width="${X(b)-X(a)}" height="26" rx="5" fill="${cp?'#FF6A45':'#4D6BE8'}" opacity="${cp?1:.7}"/>`;
+      if(cut){s+=`<rect class="fi d1" x="${X(b-cut)}" y="${y+6}" width="${X(b)-X(b-cut)}" height="26" rx="5" fill="#0B1430" stroke="#FF6A45" stroke-dasharray="4 4"/>${`<g class="fi d2">${T(X(b)+10,y+26,'−'+cut+'일',`fill="#FF8A6B" font-size="18" font-weight="700" ${mono}`)}</g>`}`}});
+    return g+s+`<path class="dw" d="M${X(150)} ${y0+bars.length*58+22}H${X(137)}" stroke="#FF6A45" stroke-width="3" marker-end="url(#r${u})"/>${T(X(150)+16,y0+bars.length*58+30,'150일 → 137일',`fill="#FF8A6B" font-size="20" font-weight="700" ${kr}`)}`;
+  }
+  const X=k=>100+k*30,Y=v=>620-v*0.018;
+  let s=`<path d="M100 300V620H660" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>`;
+  [0,5000,10000,15000].forEach(v=>s+=`<line x1="100" x2="660" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/>`);
+  s+=`<path class="dw" d="M${X(0)} ${Y(0)} L${X(8)} ${Y(5200)} L${X(13)} ${Y(9200)} L${X(18)} ${Y(16200)}" fill="none" stroke="#7C95FF" stroke-width="4" stroke-linejoin="round"/>`;
+  s+=`<path d="M${X(0)} ${Y(13000)} L${X(13)} ${Y(0)} L${X(18)} ${Y(0)}" fill="none" stroke="#9AA6BF" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+  s+=`<path class="dw" d="M${X(0)} ${Y(13000)} L${X(8)} ${Y(10200)} L${X(13)} ${Y(9200)} L${X(18)} ${Y(16200)}" fill="none" stroke="#FF6A45" stroke-width="5" stroke-linejoin="round"/>`;
+  s+=`<g class="fi d1"><circle cx="${X(13)}" cy="${Y(9200)}" r="22" fill="#FF6A45" opacity=".2"/><circle cx="${X(13)}" cy="${Y(9200)}" r="10" fill="#0B1430" stroke="#FF6A45" stroke-width="4"/><line x1="${X(13)}" x2="${X(13)}" y1="${Y(9200)+14}" y2="620" stroke="#FF6A45" stroke-dasharray="4 6"/></g>`;
+  s+=`<g class="fi d2">${T(X(13)+26,Y(9200)+48,'최적 13일 · 9,200만원',`text-anchor="start" stroke="#0B1430" stroke-width="8" paint-order="stroke" fill="#FF8A6B" font-size="22" font-weight="700" ${kr}`)}${T(X(0),Y(13000)-18,'지체상금 1.3억',`fill="#9AA6BF" font-size="17" ${kr}`)}</g>`;
+  [0,8,13,18].forEach(k=>s+=T(X(k),648,k+'일',`text-anchor="middle" fill="rgba(255,255,255,.6)" font-size="16" ${mono}`));
+  return g+s;
+}
+const svg=(id,u,ar)=>`<svg viewBox="0 0 1296 814" preserveAspectRatio="${ar||'xMidYMid slice'}" aria-hidden="true">${art(id,u)}</svg>`;
+const sc=document.getElementById('sc'),L=document.getElementById('scLayers');
+L.innerHTML=S.map((s,i)=>`<div class="ly" data-i="${i}">${svg(s.id,'L'+i)}</div>`).join('');
+document.getElementById('scHits').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.top} ${s.bot} 자세히 보기"></button>`).join('');
+document.getElementById('scTitles').innerHTML=S.map((s,i)=>`<div class="ct" data-i="${i}" style="left:${i*25+2.78}%;transition-delay:${180+i*70}ms"><small>${s.top}</small>${s.bot}</div>`).join('');
+document.getElementById('scMob').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}"><span class="th">${svg(s.id,'M'+i)}</span><span><b>${s.bot}</b><small>${s.desc.slice(0,38)}…</small></span></button>`).join('');
+const W=document.getElementById('scWht');['.brand','.tag','.snav','h1','.pill'].forEach(q=>{const c=sc.querySelector('.chrome '+q).cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.tabIndex=-1;c.querySelectorAll('a,button').forEach(e=>e.tabIndex=-1);W.appendChild(c)});
+const lys=[...L.children],cts=[...document.querySelectorAll('#scTitles .ct')];
+let hov=null,leave=null,act=null,lt=0;
+function clip(i){const l=i*25,r=(3-i)*25;if(act===i)return'inset(0% 0% 0% 0%)';if(act!==null)return`inset(100% ${r}% 0% ${l}%)`;if(hov===i)return`inset(0% ${r}% 0% ${l}%)`;if(leave===i)return`inset(0% ${r}% 100% ${l}%)`;return`inset(100% ${r}% 0% ${l}%)`}
+function paint(){lys.forEach((el,i)=>{el.style.clipPath=clip(i);el.classList.toggle('act',act===i);el.classList.toggle('hov',act===null&&hov===i)});
+  cts.forEach((c,i)=>c.classList.toggle('lit',act===null&&hov===i));
+  {const k=hov!==null?hov:leave;W.style.clipPath=act!==null?'inset(0)':(k===null?'inset(100% 0 0 0)':(hov!==null?`inset(0% ${(3-k)*25}% 0% ${k*25}%)`:`inset(0% ${(3-k)*25}% 100% ${k*25}%)`))}
+  sc.classList.toggle('open',act!==null);
+  if(act!==null){const s=S[act],n=S[(act+1)%4];document.getElementById('scTit').innerHTML=`<small>${s.top}</small>${s.bot}`;document.getElementById('scDesc').textContent=s.desc;document.getElementById('scNx').textContent='다음 · '+n.bot;document.getElementById('scBubIn').innerHTML=svg(n.id,'B'+((act+1)%4));const b=document.getElementById('scBub');b.tabIndex=0;b.setAttribute('aria-label','다음: '+n.bot);document.getElementById('scHint').tabIndex=0;document.getElementById('scCta').firstChild.textContent='다음 기능 '}
+  else{document.getElementById('scBub').tabIndex=-1;document.getElementById('scHint').tabIndex=-1;document.getElementById('scCta').firstChild.textContent='기능 둘러보기 '}}
+function enter(i){if(act!==null)return;clearTimeout(lt);if(hov!==null&&hov!==i){leave=hov;lt=setTimeout(()=>{leave=null;paint()},620)}hov=i;paint()}
+function out(){if(act!==null)return;if(hov!==null){leave=hov;clearTimeout(lt);lt=setTimeout(()=>{leave=null;paint()},620)}hov=null;paint()}
+function select(i){act=i;hov=i;leave=null;paint()}
+function collapse(){act=null;paint()}
+document.querySelectorAll('#scHits button').forEach(b=>{const i=+b.dataset.i;b.addEventListener('mouseenter',()=>enter(i));b.addEventListener('focus',()=>enter(i));b.addEventListener('click',()=>select(i))});
+document.getElementById('scBack').onclick=collapse;document.getElementById('scBrand').onclick=e=>{e.stopPropagation();collapse()};
+document.getElementById('scCta').onclick=e=>{e.stopPropagation();if(innerWidth<760){mshow(0);return}select(act===null?0:(act+1)%4)};
+document.getElementById('scBub').onclick=e=>{e.stopPropagation();if(act!==null)select((act+1)%4)};
+document.getElementById('scHint').onclick=e=>{e.stopPropagation();document.getElementById('start').scrollIntoView({behavior:'smooth'})};
+window.addEventListener('keydown',e=>{if(act===null)return;if(e.key==='Escape')collapse();else if(e.key==='ArrowRight')select((act+1)%4);else if(e.key==='ArrowLeft')select((act+3)%4)});
+const cur=document.getElementById('scCur');
+sc.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=sc.getBoundingClientRect();cur.style.transform=`translate3d(${e.clientX-r.left}px,${e.clientY-r.top}px,0) translate(-50%,-50%)`;cur.style.opacity=1;cur.classList.toggle('h',hov!==null||act!==null)});
+sc.addEventListener('pointerleave',()=>{cur.style.opacity=0;cur.classList.remove('p');out()});
+sc.addEventListener('pointerdown',()=>cur.classList.add('p'));sc.addEventListener('pointerup',()=>cur.classList.remove('p'));
+const ms=document.getElementById('mobSheet');let mi=0;
+const mshow=i=>{mi=i;document.getElementById('msPic').innerHTML=svg(S[i].id,'S'+i,'xMinYMid slice');document.getElementById('msTit').textContent=S[i].bot;document.getElementById('msDesc').textContent=S[i].desc;ms.classList.add('on');ms.querySelectorAll('.dw').forEach(p=>p.style.strokeDashoffset=0);ms.querySelectorAll('.fi').forEach(p=>p.style.opacity=1)};
+document.querySelectorAll('#scMob button').forEach(b=>b.onclick=()=>mshow(+b.dataset.i));
+document.getElementById('msNext').onclick=()=>mshow((mi+1)%4);document.getElementById('msClose').onclick=()=>ms.classList.remove('on');
+document.querySelectorAll('#scMob .dw').forEach(p=>p.style.strokeDashoffset=0);document.querySelectorAll('#scMob .fi').forEach(p=>p.style.opacity=1);
+paint();requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.add('in')));
+}
+</script>
+
+<section class="top" id="start">
 <div class="wrap">
-<nav class="nav">
-<a class="logo" href="#"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#0A1428"/><path d="M6 18h5l4-8h7" stroke="#FF6A45" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="1.8" fill="#fff"/><circle cx="22" cy="10" r="1.8" fill="#fff"/></svg>FASTLINE</a>
-<div class="links"><a href="#penalty">지체상금</a><a href="#features">기능</a><a href="#how">도입 방법</a><a href="#price">요금</a><a href="#contact">문의</a></div>
-</nav>
 <div class="hgrid">
 <div>
-<h1>공정표를 넣으면,<br>준공일을 지키는<br><em>가장 싼 방법</em>이 나옵니다.</h1>
+<h2 style="font-size:clamp(32px,4.4vw,54px);line-height:1.14;font-weight:800;letter-spacing:-.045em">직접 넣어보세요.<br>엑셀 하나면<br><em style="font-style:normal;color:var(--red)">바로 계산</em>됩니다.</h2>
 <p class="lead">FASTLINE은 공정표에서 주공정선(CP)을 찾고, 비용경사가 낮은 공정부터 하루씩 줄여 지체상금과 비교합니다. 엑셀 파일 하나면 됩니다.</p>
 <div class="flow3"><span><i>01</i>엑셀 업로드</span><span><i>02</i>주공정선 분석</span><span><i>03</i>최적 단축안</span></div>
 </div>
@@ -85,7 +268,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 </div>
 </div>
 </div>
-</header>
+</section>
 
 <style>
 .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;margin-bottom:16px}
