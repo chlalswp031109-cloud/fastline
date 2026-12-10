@@ -61,7 +61,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (hover:hover) and (min-width:760px){.sc{cursor:none}.sc button,.sc a{cursor:none}}
 .sc .ly{position:absolute;inset:0;overflow:hidden;pointer-events:none;will-change:clip-path;transition:clip-path 720ms cubic-bezier(.76,0,.24,1);z-index:1}
 .sc .ly.hov{z-index:2}.sc .ly.act{z-index:3}
-.sc .ly svg{display:block;width:100%;height:100%;transform:scale(1.03);transition:transform 900ms cubic-bezier(.22,1,.36,1)}.sc .ly.act svg{transform:scale(1)}
+.sc .ly>svg{display:block;width:100%;height:100%;transform:scale(1.04);transition:transform 1100ms cubic-bezier(.22,1,.36,1)}.sc .ly.act>svg{transform:scale(1)}
+.sc .card{position:absolute;left:29.5%;top:33%;width:33%;padding:1.2cqw 1.3cqw 1cqw;border-radius:1.4cqw;background:rgba(8,13,28,.46);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 30px 60px -20px rgba(0,0,0,.55);opacity:0;transform:translateY(14px);transition:opacity .5s,transform .7s cubic-bezier(.22,1,.36,1)}
+.sc .ly.act .card{opacity:1;transform:none;transition-delay:.38s}.sc .card small{display:flex;align-items:center;gap:.6cqw;font:500 .9cqw/1 'Jost','Noto Sans KR',sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.7);margin-bottom:.8cqw}.sc .card small i{width:.55cqw;height:.55cqw;border-radius:50%;background:#FF6A45}.sc .card svg{display:block;width:100%;height:auto}
 .sc .ly .dw{stroke-dasharray:1400;stroke-dashoffset:1400}.sc .ly.act .dw,.sc .ly.hov .dw{animation:scDraw 1.6s .25s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes scDraw{to{stroke-dashoffset:0}}
 .sc .ly .fi{opacity:0}.sc .ly.act .fi{animation:scFade .6s forwards}.sc .ly.act .fi.d1{animation-delay:.9s}.sc .ly.act .fi.d2{animation-delay:1.3s}
@@ -162,8 +164,8 @@ const S=[
 ];
 const G=`<defs><pattern id="g$" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="rgba(124,149,255,.13)" stroke-width="1"/></pattern><marker id="r$" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.5 9.5 5 1 8.5Z" fill="#FF6A45"/></marker><marker id="w$" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.5 9.5 5 1 8.5Z" fill="#7C8DB5"/></marker></defs><rect width="1296" height="814" fill="#0B1430"/><rect width="1296" height="814" fill="url(#g$)"/>`;
 const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
-function art(id,u){
-  const g=G.replace(/\$/g,u),mono='font-family="Geist Mono,monospace"',kr='font-family="Noto Sans KR,sans-serif"';
+function art(id,u,bg){
+  const g=(bg===false?G.slice(0,G.indexOf('</defs>')+7):G).replace(/\$/g,u),mono='font-family="Geist Mono,monospace"',kr='font-family="Noto Sans KR,sans-serif"';
   if(id==='upload'){
     const rows=[['A','작업 A','2','1','5.0',''],['B','작업 B','3','2','4.0',''],['C','작업 C','4','2','6.0',''],['D','작업 D','5','3','4.0','A,B,C'],['E','작업 E','6','3','3.0','A,B,C'],['F','작업 F','4','2','3.0','B,C'],['G','작업 G','3','2','2.3','C']];
     const cx=[92,156,288,372,456,566],x0=72,y0=300,rh=42,TW=620;
@@ -204,12 +206,74 @@ function art(id,u){
   [0,8,13,18].forEach(k=>s+=T(X(k),648,k+'일',`text-anchor="middle" fill="rgba(255,255,255,.6)" font-size="16" ${mono}`));
   return g+s;
 }
+function rnd(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+const PAL=[
+ {sky:['#0B1630','#22365C','#6F6A86','#D9A07E'],glow:'#FFC59A',gx:1060,gy:640,far:'#2A3656',near:'#18223A',ground:['#141C30','#070B16'],con:'#B9C0CC',conS:'#7E8799',lit:0},
+ {sky:['#0A1A36','#244A78','#5C86B0','#CFE0EA'],glow:'#FFFFFF',gx:980,gy:560,far:'#3A5578',near:'#1E3252',ground:['#16243C','#080E1C'],con:'#D3D8E0',conS:'#8B95A8',lit:0},
+ {sky:['#120F26','#3C2A52','#9A4F5E','#FF9A62'],glow:'#FFB070',gx:1000,gy:655,far:'#4A3550',near:'#22182E',ground:['#1C1424','#09060E'],con:'#E2C9BC',conS:'#9E7F7A',lit:0},
+ {sky:['#03060F','#08112A','#15224A','#3A3F70'],glow:'#7C8CFF',gx:1080,gy:660,far:'#141E3C',near:'#0B1228',ground:['#0A1020','#04060C'],con:'#5A6480',conS:'#3A4360',lit:1}
+];
+function scene(st,u){
+  const p=PAL[st],R=rnd(7+st*3),H=660;let s=`<defs>
+<linearGradient id="sk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset=".45" stop-color="${p.sky[1]}"/><stop offset=".72" stop-color="${p.sky[2]}"/><stop offset=".81" stop-color="${p.sky[3]}"/></linearGradient>
+<radialGradient id="gl${u}" cx="${p.gx}" cy="${p.gy}" r="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${p.glow}" stop-opacity=".55"/><stop offset=".35" stop-color="${p.glow}" stop-opacity=".16"/><stop offset="1" stop-color="${p.glow}" stop-opacity="0"/></radialGradient>
+<linearGradient id="gd${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.ground[0]}"/><stop offset="1" stop-color="${p.ground[1]}"/></linearGradient>
+<linearGradient id="gs${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.sky[1]}"/><stop offset=".55" stop-color="${p.sky[2]}"/><stop offset="1" stop-color="${p.sky[3]}" stop-opacity=".9"/></linearGradient>
+<linearGradient id="hz${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[3]}" stop-opacity="0"/><stop offset="1" stop-color="${p.sky[3]}" stop-opacity=".35"/></linearGradient>
+<radialGradient id="lp${u}"><stop offset="0" stop-color="#FFD08A" stop-opacity=".55"/><stop offset="1" stop-color="#FFD08A" stop-opacity="0"/></radialGradient><radialGradient id="mn${u}"><stop offset="0" stop-color="#F3EEDC" stop-opacity=".25"/><stop offset="1" stop-color="#F3EEDC" stop-opacity="0"/></radialGradient>
+<linearGradient id="vg${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".3" stop-color="#000" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1296" height="814" fill="url(#sk${u})"/><rect width="1296" height="814" fill="url(#gl${u})"/>`;
+  if(st===3){for(let i=0;i<60;i++){const x=R()*1296,y=R()*360;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(R()*1.1+.3).toFixed(2)}" fill="#fff" opacity="${(R()*.6+.2).toFixed(2)}"/>`}
+    s+=`<circle cx="1120" cy="150" r="110" fill="url(#mn${u})"/><circle cx="1120" cy="150" r="22" fill="#F6F1E2"/>`}
+  // far city
+  let x=-10;while(x<1306){const w=26+R()*58,h=40+R()*150;s+=`<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${p.far}" opacity=".75"/>`;x+=w+R()*6}
+  s+=`<rect y="${H-200}" width="1296" height="200" fill="url(#hz${u})"/>`;
+  // near city (avoid tower area)
+  x=380;while(x<1306){const w=34+R()*70,h=30+R()*110;s+=`<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${p.near}"/><rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${w.toFixed(1)}" height="1.5" fill="${p.glow}" opacity=".28"/><rect x="${(x+w-3).toFixed(1)}" y="${(H-h).toFixed(1)}" width="3" height="${h.toFixed(1)}" fill="${p.glow}" opacity=".08"/>`;if(R()<.25){const ax=x+w*(.3+R()*.4);s+=`<line x1="${ax.toFixed(1)}" x2="${ax.toFixed(1)}" y1="${(H-h).toFixed(1)}" y2="${(H-h-18-R()*20).toFixed(1)}" stroke="${p.near}" stroke-width="2"/>`}
+    if(p.lit){for(let yy=H-h+10;yy<H-8;yy+=12)for(let xx=x+6;xx<x+w-6;xx+=10)if(R()<.22)s+=`<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="4" height="5" fill="#FFD08A" opacity="${(R()*.6+.35).toFixed(2)}"/>`}
+    x+=w+R()*14}
+  // ground
+  s+=`<rect y="${H}" width="1296" height="${814-H}" fill="url(#gd${u})"/><line x1="0" x2="1296" y1="${H}" y2="${H}" stroke="${p.sky[3]}" stroke-opacity=".35"/>`;
+  // tower geometry
+  const X0=118,W=176,D=44,fh=26,N=14,top=H-N*fh;const floors=[2,7,14,14][st];const glassTo=[0,0,8,14][st];
+  const side=(y1,y2,f)=>`<polygon points="${X0+W},${y1} ${X0+W+D},${y1-18} ${X0+W+D},${y2-18} ${X0+W},${y2}" fill="${f}"/>`;
+  if(st===0){s+=`<rect x="${X0-30}" y="${H}" width="${W+D+60}" height="18" fill="#0A0E18" opacity=".7"/>`}
+  for(let f=0;f<floors;f++){const yb=H-f*fh,yt=yb-fh;const glass=f<glassTo;
+    if(glass){s+=`<rect x="${X0}" y="${yt}" width="${W}" height="${fh}" fill="url(#gs${u})"/>`+side(yt,yb,p.sky[1]);
+      for(let c=0;c<8;c++){const cx=X0+c*W/8;s+=`<line x1="${cx}" x2="${cx}" y1="${yt}" y2="${yb}" stroke="#fff" stroke-opacity=".14"/>`;
+        if(p.lit&&R()<.42)s+=`<rect x="${cx+3}" y="${yt+5}" width="${W/8-6}" height="${fh-10}" fill="#FFD08A" opacity="${(R()*.5+.45).toFixed(2)}"/>`}
+      s+=`<line x1="${X0}" x2="${X0+W}" y1="${yt}" y2="${yt}" stroke="#fff" stroke-opacity=".22"/>`}
+    else{s+=`<rect x="${X0}" y="${yt}" width="${W}" height="${fh}" fill="#060A14" opacity=".55"/>`+side(yt,yb,'#060A14" opacity=".45');
+      for(let c=0;c<=5;c++){const cx=X0+c*(W-7)/5;s+=`<rect x="${cx}" y="${yt}" width="7" height="${fh}" fill="${p.con}"/>`}
+      s+=`<rect x="${X0-4}" y="${yt}" width="${W+8}" height="5" fill="${p.con}"/><polygon points="${X0+W+4},${yt} ${X0+W+D},${yt-18} ${X0+W+D},${yt-13} ${X0+W+4},${yt+5}" fill="${p.conS}"/>`}}
+  const ft=H-floors*fh;
+  if(st<2){for(let c=0;c<=5;c++){const cx=X0+3+c*(W-7)/5;s+=`<line x1="${cx}" x2="${cx}" y1="${ft}" y2="${ft-16}" stroke="${p.con}" stroke-width="1.4"/>`}
+    s+=`<rect x="${X0-6}" y="${ft-1}" width="${W+12}" height="3" fill="#FF7A45" opacity=".85"/>`}
+  if(st>=1&&st<=2){s+=`<rect x="${X0-8}" y="${ft-22}" width="${W+16}" height="22" fill="#FF7A45" opacity=".18"/><rect x="${X0-8}" y="${ft-22}" width="${W+16}" height="22" fill="none" stroke="#FF7A45" stroke-opacity=".6"/>`}
+  if(st===3){s+=`<rect x="${X0}" y="${top-16}" width="${W}" height="16" fill="${p.conS}"/><rect x="${X0+20}" y="${top-14}" width="${W-40}" height="2" fill="#9FB2FF" opacity=".9"/><rect x="${X0}" y="${top-16}" width="${W}" height="2" fill="#C9D3FF" opacity=".6"/>`}
+  s+=`<line x1="${X0+W}" x2="${X0+W}" y1="${H-floors*fh}" y2="${H}" stroke="${p.glow}" stroke-opacity=".45"/>`;
+  // crane
+  if(st>=1&&st<=2){const mx=352,mt=230,jy=mt+12;let c=`<g stroke="${p.near==='#1E3252'?'#E8B04A':'#F0B04A'}" stroke-width="2" fill="none" opacity=".92">`;
+    c+=`<path d="M${mx} ${H}V${mt}M${mx+14} ${H}V${mt}"/>`;for(let y=H;y>mt;y-=20)c+=`<path d="M${mx} ${y}L${mx+14} ${y-20}"/>`;
+    c+=`<path d="M${mx-110} ${jy}H${mx+300}M${mx-110} ${jy+10}H${mx+300}"/>`;for(let x2=mx-110;x2<mx+300;x2+=20)c+=`<path d="M${x2} ${jy+10}L${x2+10} ${jy}L${x2+20} ${jy+10}"/>`;
+    c+=`<path d="M${mx+7} ${mt-34}L${mx-110} ${jy}M${mx+7} ${mt-34}L${mx+260} ${jy}M${mx} ${mt}L${mx+7} ${mt-34}L${mx+14} ${mt}"/></g>`;
+    c+=`<rect x="${mx-108}" y="${jy+10}" width="40" height="22" fill="#2A2F3E"/><line x1="${mx+220}" x2="${mx+220}" y1="${jy+10}" y2="${jy+150}" stroke="#C9CED8" stroke-width="1"/><rect x="${mx+208}" y="${jy+150}" width="24" height="14" fill="#E8B04A"/><circle cx="${mx+7}" cy="${mt-34}" r="3" fill="#FF5A3C"/>`;s+=c}
+  // fence & lamps
+  s+=`<rect x="0" y="${H+18}" width="1296" height="3" fill="#000" opacity=".25"/>`;
+  for(let lx=470;lx<1296;lx+=210){s+=`<line x1="${lx}" x2="${lx}" y1="${H+40}" y2="${H-6}" stroke="#0A0E18" stroke-width="3"/>`;if(st===3)s+=`<circle cx="${lx}" cy="${H-8}" r="40" fill="url(#lp${u})"/><circle cx="${lx}" cy="${H-8}" r="3.5" fill="#FFE3B0"/>`}
+  s+=`<rect width="1296" height="814" fill="url(#vg${u})"/>`;
+  return s;
+}
+
+const VB={upload:'40 230 860 440',cpm:'30 310 910 420',crash:'20 210 1000 430',penalty:'70 280 820 400'};
+const scn=(i,u,vb)=>`<svg viewBox="${vb||'0 0 1296 814'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scene(i,u)}</svg>`;
 const svg=(id,u,ar)=>`<svg viewBox="0 0 1296 814" preserveAspectRatio="${ar||'xMidYMid slice'}" aria-hidden="true">${art(id,u)}</svg>`;
 const sc=document.getElementById('sc'),L=document.getElementById('scLayers');
-L.innerHTML=S.map((s,i)=>`<div class="ly" data-i="${i}">${svg(s.id,'L'+i)}</div>`).join('');
+L.innerHTML=S.map((s,i)=>`<div class="ly" data-i="${i}">${scn(i,'L'+i)}<div class="card"><small><i></i>${s.top} · ${s.bot}</small><svg viewBox="${VB[s.id]}" aria-hidden="true">${art(s.id,'C'+i,false)}</svg></div></div>`).join('');
 document.getElementById('scHits').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.top} ${s.bot} 자세히 보기"></button>`).join('');
 document.getElementById('scTitles').innerHTML=S.map((s,i)=>`<div class="ct" data-i="${i}" style="left:${i*25+2.78}%;transition-delay:${180+i*70}ms"><small>${s.top}</small>${s.bot}</div>`).join('');
-document.getElementById('scMob').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}"><span class="th">${svg(s.id,'M'+i)}</span><span><b>${s.bot}</b><small>${s.desc.slice(0,38)}…</small></span></button>`).join('');
+document.getElementById('scMob').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}"><span class="th">${scn(i,'M'+i,'20 300 560 400')}</span><span><b>${s.bot}</b><small>${s.desc.slice(0,38)}…</small></span></button>`).join('');
 const W=document.getElementById('scWht');['.brand','.tag','.snav','h1','.pill'].forEach(q=>{const c=sc.querySelector('.chrome '+q).cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.tabIndex=-1;c.querySelectorAll('a,button').forEach(e=>e.tabIndex=-1);W.appendChild(c)});
 const lys=[...L.children],cts=[...document.querySelectorAll('#scTitles .ct')];
 let hov=null,leave=null,act=null,lt=0;
@@ -218,7 +282,7 @@ function paint(){lys.forEach((el,i)=>{el.style.clipPath=clip(i);el.classList.tog
   cts.forEach((c,i)=>c.classList.toggle('lit',act===null&&hov===i));
   {const k=hov!==null?hov:leave;W.style.clipPath=act!==null?'inset(0)':(k===null?'inset(100% 0 0 0)':(hov!==null?`inset(0% ${(3-k)*25}% 0% ${k*25}%)`:`inset(0% ${(3-k)*25}% 100% ${k*25}%)`))}
   sc.classList.toggle('open',act!==null);
-  if(act!==null){const s=S[act],n=S[(act+1)%4];document.getElementById('scTit').innerHTML=`<small>${s.top}</small>${s.bot}`;document.getElementById('scDesc').textContent=s.desc;document.getElementById('scNx').textContent='다음 · '+n.bot;document.getElementById('scBubIn').innerHTML=svg(n.id,'B'+((act+1)%4));const b=document.getElementById('scBub');b.tabIndex=0;b.setAttribute('aria-label','다음: '+n.bot);document.getElementById('scHint').tabIndex=0;document.getElementById('scCta').firstChild.textContent='다음 기능 '}
+  if(act!==null){const s=S[act],n=S[(act+1)%4];document.getElementById('scTit').innerHTML=`<small>${s.top}</small>${s.bot}`;document.getElementById('scDesc').textContent=s.desc;document.getElementById('scNx').textContent='다음 · '+n.bot;document.getElementById('scBubIn').innerHTML=scn((act+1)%4,'B'+((act+1)%4),'20 200 480 480');const b=document.getElementById('scBub');b.tabIndex=0;b.setAttribute('aria-label','다음: '+n.bot);document.getElementById('scHint').tabIndex=0;document.getElementById('scCta').firstChild.textContent='다음 기능 '}
   else{document.getElementById('scBub').tabIndex=-1;document.getElementById('scHint').tabIndex=-1;document.getElementById('scCta').firstChild.textContent='기능 둘러보기 '}}
 function enter(i){if(act!==null)return;clearTimeout(lt);if(hov!==null&&hov!==i){leave=hov;lt=setTimeout(()=>{leave=null;paint()},620)}hov=i;paint()}
 function out(){if(act!==null)return;if(hov!==null){leave=hov;clearTimeout(lt);lt=setTimeout(()=>{leave=null;paint()},620)}hov=null;paint()}
