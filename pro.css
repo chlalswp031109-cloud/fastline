@@ -51,8 +51,8 @@
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
 .big{font-size:clamp(46px,6vw,80px);line-height:.95;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .big small{font-size:.32em;font-weight:700;letter-spacing:-.02em;margin-left:6px}
-.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
-.tag.red{background:var(--redS);color:var(--red)}.tag.blue{background:var(--blueS);color:var(--blue)}
+.pro .tag,.tile .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
+.pro .tag.red,.tile .tag.red{background:var(--redS);color:var(--red)}.pro .tag.blue,.tile .tag.blue{background:var(--blueS);color:var(--blue)}
 .pro .kpis{margin-bottom:16px}
 .pro .kpis b.red{color:var(--red)}
 .pro .kpis b.blue{color:var(--blue)}
