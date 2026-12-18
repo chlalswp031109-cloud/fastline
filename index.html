@@ -374,6 +374,7 @@ paint();requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.add('in
 <button type="button" data-t="evm">진도관리 <i>NEW</i></button>
 <button type="button" data-t="scn">지연 시나리오 <i>NEW</i></button>
 <button type="button" data-t="data">입력 · CPM표</button>
+<button type="button" class="rep" id="repBtn">보고서 내보내기 <i>PDF · 엑셀</i></button>
 </nav>
 
 <section class="card pro" data-tab="cal" id="calTab" hidden>
@@ -934,6 +935,14 @@ new MutationObserver(()=>net&&net.acts.length&&showK()).observe(document.documen
 renderTable();run();
 }
 </script>
+<div class="rp-modal" id="repModal" hidden role="dialog" aria-modal="true" aria-label="보고서 미리보기">
+<div class="rp-bar">
+<div class="rp-l"><b>보고서 미리보기</b><span>A4 · 지금 화면의 분석 결과로 작성됩니다</span></div>
+<div class="rp-secs" id="repSecs" aria-label="넣을 항목"></div>
+<div class="rp-act"><button class="btn pri" type="button" id="repPdf">PDF로 저장</button><button class="btn" type="button" id="repXls">엑셀 데이터</button><button class="btn" type="button" id="repClose" aria-label="닫기">닫기</button></div>
+</div>
+<div class="rp-body" id="repBody"></div>
+</div>
 <script src="pro.js"></script>
 </body>
 </html>

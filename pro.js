@@ -518,6 +518,7 @@ function gaugeSVG(v, label, C) {
     <text x="${cx - R}" y="${cy + 22}" font-size="10" fill="${C.mut}" text-anchor="middle">0.5</text><text x="${cx + R}" y="${cy + 22}" font-size="10" fill="${C.mut}" text-anchor="middle">1.5</text><text x="${cx}" y="${cy + 24}" font-size="12" font-weight="700" fill="${C.ink}" text-anchor="middle">${label}</text></svg>`;
 }
 function renderEvm() {
+  evSeen = true;
   if (!FL.net || !FL.net.acts.length) return;
   const sl = $('#evDay'), p0 = P(), m0 = model(); const Tend = Math.ceil(Math.max(p0.T, sched(m0, Float64Array.from(p0.d, (d, i) => d / factors(m0.acts[i]).pf)).T)); sl.max = Tend; if (evDay > Tend) evDay = Math.round(p0.T * .45); sl.value = evDay; setP(sl);
   const S = evState(), { m, p, s } = S, C = COL();
@@ -611,6 +612,7 @@ RENDER.evm = renderEvm;
    4. 지연 시나리오
    ============================================================ */
 const REASONS = [['rain', '🌧', '장마·우천'], ['mat', '🚚', '자재 반입 지연'], ['permit', '📄', '인허가 지연'], ['design', '✏️', '설계 변경'], ['civil', '📢', '민원·공사 중지'], ['safety', '⛑', '안전 사고']];
+let scnLast = null, evSeen = false;
 let scnEv = [], scnReason = 'rain', scnOn = { crash: true, ovl: false, ot: false }, scnOvl = { link: '', days: 5, cost: 250 }, scnOt = { act: -1, days: 5, cost: 450 };
 function scnInit() {
   if (!FL.net || !FL.net.acts.length) return;
@@ -680,6 +682,7 @@ function renderScn() {
   if (on.length > 1) opts.push(['켜 둔 수단 모두 조합', on.flat(), 'all']);
   const res = opts.map(([lab, list, key]) => ({ lab, key, ...evalSet(list) }));
   const bestRow = res.reduce((b, x) => x.best.total < b.best.total - 1e-9 ? x : b, res[0]);
+  scnLast = { rows: res.map(x => ({ lab: x.lab, T: x.best.T, cum: x.best.cum, pen: x.best.pen, total: x.best.total, best: x === bestRow })) };
   const desc = t => [...t.entries()].map(([k, n]) => k[0] === 'a' ? `${m.acts[+k.slice(1)].name} −${n}` : k[0] === 'l' ? `겹치기 ${n}일` : `야간 ${m.acts[+k.slice(1)].name} −${n}`).join(' · ') || '—';
   $('#scnT').innerHTML = '<thead><tr><th>만회 방법</th><th style="text-align:right">공기</th><th style="text-align:right">만회</th><th style="text-align:right">조치 비용</th><th style="text-align:right">남는 지체상금</th><th style="text-align:right">총비용</th></tr></thead><tbody>' +
     res.map(x => `<tr class="${x === bestRow ? 'best' : ''}"><td style="padding:10px 6px"><b>${x.lab}</b>${x === bestRow ? ' <span class="tag red">추천</span>' : ''}<br><small style="color:var(--mut)">${esc(desc(x.tally))}</small></td><td class="num" style="text-align:right;padding:10px 6px">${Math.round(x.best.T)}일</td><td class="num" style="text-align:right;padding:10px 6px;color:var(--red);font-weight:700">${x.best.k ? '−' + Math.round(r1.T - x.best.T) + '일' : '—'}</td><td class="num" style="text-align:right;padding:10px 6px">${won(x.best.cum)}</td><td class="num" style="text-align:right;padding:10px 6px">${won(x.best.pen)}</td><td class="num" style="text-align:right;padding:10px 6px;font-weight:700">${won(x.best.total)}</td></tr>`).join('') + '</tbody>';
@@ -731,5 +734,111 @@ const rsz = new ResizeObserver(() => { if (!FL.net || !FL.net.acts.length) retur
 // first data may already be there
 if (FL.net && FL.net.acts.length) { scnInit(); evInit(); onPlan(); }
 $$('.tile.go').forEach(t => t.addEventListener('click', () => { loadDemo(); setTimeout(() => { const g = t.dataset.go; if (g === 'scn' && !scnEv.length) $('#scnPreset').click(); showTab(g, true); if (g === 'risk') setTimeout(() => renderRisk(true), 500); }, 60); }));
+
+/* ============================================================
+   보고서 내보내기 — an A4 review report (print → PDF) and an Excel workbook
+   built from whatever the analysis currently shows
+   ============================================================ */
+const REP_SECS = [['cond', '검토 조건'], ['concl', '검토 결론'], ['alt', '대안 비교'], ['curve', '총비용 곡선'], ['steps', '단축 순서'], ['cpm', '주공정·CPM표'],
+  ['cal', '달력 일정'], ['risk', '공기 위험도'], ['evm', '진도관리'], ['scn', '지연 시나리오'], ['sign', '결재란']];
+const repOn = new Set(REP_SECS.map(s => s[0]));
+const ymd = (t = Date.now()) => { const z = new Date(t); return `${z.getFullYear()}.${String(z.getMonth() + 1).padStart(2, '0')}.${String(z.getDate()).padStart(2, '0')}`; };
+const n1 = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR');
+function repData() {
+  const m = model(), sn = FL.snaps, ev = FL.ev, c = FL.cfg(), pen = c.amount * 10000 * c.rate / 1000, opt = FL.opt, cur = FL.k, K = sn.length - 1;
+  const kc = ev.findIndex(e => e.late === 0);
+  const alts = [[0, '현 공정 유지 (단축 없음)'], [opt, '권고안 · 총비용 최소']];
+  if (kc >= 0 && kc !== opt && kc !== 0) alts.push([kc, '계약 공기 준수안']);
+  if (cur !== opt && cur !== 0 && cur !== kc) alts.push([cur, '검토안 · 화면에서 선택']);
+  if (K !== opt && K !== kc && K !== cur) alts.push([K, '최대 단축안']);
+  alts.sort((a, b) => a[0] - b[0]);
+  const upto = Math.max(opt, cur);
+  const steps = []; for (let k = 1; k <= upto; k++) steps.push({ k, T: sn[k].r.T, acts: sn[k].set.map(i => m.acts[i]), cost: sn[k].cost, cum: sn[k].cum });
+  const rOpt = sn[opt].r, paths = drivePaths(m, rOpt).slice(0, 3);
+  return { m, sn, ev, c, pen, opt, cur, K, kc, alts, steps, rOpt, paths };
+}
+function repCurve(D) {
+  const { ev, opt, K } = D, W = 640, H = 210, L = 62, R = 14, T = 14, B = 26;
+  const vals = ev.flatMap(e => [e.total, e.cum, e.pen]); const mx = Math.max(...vals) * 1.08 || 1;
+  const X = k => L + (W - L - R) * k / Math.max(1, K), Y = v => T + (H - T - B) * (1 - v / mx);
+  let g = ''; const st = niceStep(mx, 4);
+  for (let v = 0; v <= mx; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E6EC"/><text x="${L - 6}" y="${Y(v) + 3.5}" font-size="9" fill="#6B7280" text-anchor="end">${v ? won(v) : '0'}</text>`;
+  const tk = Math.max(1, Math.ceil(K / 10)); for (let k = 0; k <= K; k += tk) g += `<text x="${X(k)}" y="${H - 8}" font-size="9" fill="#6B7280" text-anchor="middle">${k}일</text>`;
+  const pl = (f, col, w, dash) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round" points="${ev.map((e, k) => X(k) + ',' + Y(f(e))).join(' ')}"/>`;
+  g += pl(e => e.pen, '#9CA3AF', 1.5, 1) + pl(e => e.cum, '#E5484D', 1.8) + pl(e => e.total, '#111827', 2.4);
+  g += `<line x1="${X(opt)}" x2="${X(opt)}" y1="${T}" y2="${H - B}" stroke="#E5484D" stroke-dasharray="3 3"/><circle cx="${X(opt)}" cy="${Y(ev[opt].total)}" r="4.5" fill="#fff" stroke="#E5484D" stroke-width="2.2"/><text x="${X(opt) + 7}" y="${Y(ev[opt].total) - 7}" font-size="10" font-weight="700" fill="#E5484D">최적 ${opt}일</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="rp-svg">${g}</svg><div class="rp-leg"><span><i style="background:#111827"></i>총비용</span><span><i style="background:#E5484D"></i>단축 비용(누적)</span><span><i style="background:#9CA3AF"></i>지체상금</span></div>`;
+}
+function repRisk(D) {
+  const m = model(), n = m.n, R = 3000, d = D.sn[D.opt].d, G = sampleG(R, 271828 + Math.round(riskU * 1000) + (riskWx ? 1 : 0)), EF = new Float64Array(n), Ts = new Float64Array(R);
+  let on = 0, pe = 0; for (let r = 0; r < R; r++) { const T = fwdT(m, d, G, r * n, EF); Ts[r] = T; if (T <= D.c.contract + 1e-9) on++; pe += Math.max(0, Math.ceil(T - 1e-9) - D.c.contract); }
+  Ts.sort(); const q = f => Ts[Math.min(R - 1, Math.floor(f * R))];
+  return { P: on / R, p50: q(.5), p80: q(.8), ePen: pe / R * D.pen, R };
+}
+function repHTML() {
+  const D = repData(), { m, sn, ev, c, pen, opt, alts, steps, rOpt } = D, e0 = ev[0], eo = ev[opt], on = k => repOn.has(k);
+  const name = ($('#projName') || {}).textContent || 'FASTLINE 분석 현장';
+  const crit = m.acts.filter((a, i) => rOpt.crit[i]).length;
+  const W = workdays(c.start, Math.max(eo.T, c.contract, e0.T) + 60), dOf = w => W[Math.max(0, Math.min(W.length - 1, Math.ceil(w) - 1))];
+  const tr = rows => rows.map(r => `<tr>${r.map((x, j) => `<td${j ? ' class="r"' : ''}>${x}</td>`).join('')}</tr>`).join('');
+  const sec = (k, no, title, body) => on(k) ? `<section class="rp-sec"><h3><b>${no}</b>${title}</h3>${body}</section>` : '';
+  let no = 0; const N = () => ++no;
+  const saving = e0.total - eo.total;
+  const head = `<header class="rp-head"><div><p>FASTLINE · 공기단축 검토 보고서</p><h1>${esc(name)}</h1></div><dl><div><dt>작성일</dt><dd>${ymd()}</dd></div><div><dt>문서번호</dt><dd>FL-${ymd().replace(/\./g, '')}</dd></div><div><dt>공정 수</dt><dd>${m.n}개</dd></div></dl></header>`;
+  const p1 = [
+    sec('cond', N(), '검토 조건', `<table class="rp-kv">${tr([['착공일', c.start.replace(/-/g, '.')], ['계약 공기', c.contract + '일'], ['계약금액', n1(c.amount) + '억원'], ['지체상금률', `${c.rate}/1,000 (하루 ${won(pen)})`], ['간접비', c.indirect ? won(c.indirect) + ' / 일' : '반영 안 함'], ['정상 공기 · 주공정', `${e0.T}일 · 주공정 공정 ${m.acts.filter((a, i) => sn[0].r.crit[i]).length}개`]])}</table>`),
+    sec('concl', N(), '검토 결론', `<div class="rp-concl"><p class="big">${opt ? `<b>${opt}일 단축</b>하여 공기 ${eo.T}일로 시공할 것을 권고합니다.` : '<b>단축하지 않는 것</b>이 총비용 기준으로 가장 유리합니다.'}</p>
+      <ul><li>총비용 ${won(e0.total)} → <b>${won(eo.total)}</b> (${saving > 0 ? won(saving) + ' 절감' : '변화 없음'})</li><li>단축 비용 ${won(eo.cum)} · 남는 지체상금 ${won(eo.pen)}${eo.late ? ` (${eo.late}일 지연)` : ' (계약 공기 준수)'}</li>
+      <li>예상 준공일 ${fmtD(dOf(eo.T))} · 계약 준공일 ${fmtD(dOf(c.contract))} <span class="mut">(주 ${calMode === 7 ? 7 : calMode}일 근무${calHol ? ', 공휴일 휴무' : ''} 기준)</span></li></ul></div>`),
+    sec('alt', N(), '대안 비교', `<table class="rp-t"><thead><tr><th>대안</th><th class="r">단축</th><th class="r">공기</th><th class="r">단축 비용</th><th class="r">지체상금</th>${c.indirect ? '<th class="r">간접비</th>' : ''}<th class="r">총비용</th></tr></thead><tbody>${alts.map(([k, lab]) => { const e = ev[k]; return `<tr class="${k === opt ? 'best' : ''}"><td>${lab}</td><td class="r">${k}일</td><td class="r">${e.T}일</td><td class="r">${won(e.cum)}</td><td class="r">${won(e.pen)}</td>${c.indirect ? `<td class="r">${won(e.ind)}</td>` : ''}<td class="r b">${won(e.total)}</td></tr>`; }).join('')}</tbody></table>`),
+    sec('curve', N(), '단축일수별 비용', repCurve(D)),
+  ].join('');
+  const p2 = [
+    sec('steps', N(), '단축 순서 (최소비용 크래싱)', steps.length ? `<table class="rp-t"><thead><tr><th class="r">단계</th><th>단축 공정</th><th class="r">공기</th><th class="r">이번 단계 비용</th><th class="r">누적</th></tr></thead><tbody>${steps.map(s => `<tr class="${s.k === opt ? 'best' : ''}"><td class="r">${s.k}</td><td>${s.acts.map(a => esc(a.id + ' ' + a.name)).join(' + ')}</td><td class="r">${s.T}일</td><td class="r">${won(s.cost)}</td><td class="r">${won(s.cum)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">단축 단계 없음</p>'),
+  ].join('');
+  const p2b = [
+    sec('cpm', N(), `주공정 및 일정표 (권고안 ${eo.T}일 기준)`, `<p class="path">${D.paths.map(p => p.map(i => esc(m.acts[i].id)).join(' → ')).join('<br>')}</p>
+      <table class="rp-t sm"><thead><tr><th>ID</th><th>공정</th><th class="r">정상</th><th class="r">권고</th><th class="r">ES</th><th class="r">EF</th><th class="r">여유</th><th class="r">비용경사</th></tr></thead><tbody>${m.order.slice().sort((a, b) => rOpt.ES[a] - rOpt.ES[b]).map(i => { const a = m.acts[i], dd = sn[opt].d[i]; return `<tr class="${rOpt.crit[i] ? 'cp' : ''}"><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td class="r">${a.dn}</td><td class="r">${dd < a.dn ? `<b>${dd}</b>` : dd}</td><td class="r">${Math.round(rOpt.ES[i])}</td><td class="r">${Math.round(rOpt.EF[i])}</td><td class="r">${rOpt.crit[i] ? '주공정' : Math.round(rOpt.TF[i])}</td><td class="r">${isFinite(a.slope) ? won(a.slope) : '—'}</td></tr>`; }).join('')}</tbody></table>`),
+  ].join('');
+  let p3 = '';
+  if (on('cal')) { const late = Math.round((dOf(eo.T) - dOf(c.contract)) / DAY);
+    p3 += sec('cal', N(), '달력 일정', `<table class="rp-kv">${tr([['근무 조건', `주 ${calMode === 7 ? '7' : calMode}일${calHol ? ' · 공휴일·대체공휴일 휴무' : ' · 공휴일 작업'}`], ['착공일', fmtD(pd(c.start))], ['예상 준공일 (권고안)', fmtD(dOf(eo.T))], ['계약 준공일', fmtD(dOf(c.contract))], ['차이', late > 0 ? `${late}일 지연` : late < 0 ? `${-late}일 여유` : '계약 준공일과 같음']])}</table>`); }
+  if (on('risk')) { const r = repRisk(D);
+    p3 += sec('risk', N(), '공기 위험도 (몬테카를로)', `<table class="rp-kv">${tr([['계약 공기 내 준공 확률', `<b>${Math.round(r.P * 100)}%</b>`], ['P50 · P80 공기', `${Math.round(r.p50)}일 · ${Math.round(r.p80)}일`], ['기대 지체상금', won(r.ePen)], ['가정', `불확실성 ${riskU < .34 ? '낮음' : riskU < .67 ? '보통' : '높음'}${riskWx ? ', 날씨 민감 공정 가중' : ''} · PERT-베타 분포 ${r.R.toLocaleString('ko-KR')}회`]])}</table>`); }
+  if (on('evm') && evSeen) { const S = evState(), SPI = S.PVs ? S.EV / S.PVs : 1, CPI = S.AC ? S.EV / S.AC : 1, lateF = Math.ceil(S.Tf - 1e-9) - c.contract, pl = { plan: '계획대로 가는 현장', late: '공정이 밀린 현장', cost: '원가가 새는 현장' }[evPreset];
+    p3 += sec('evm', N(), `진도관리 (기준일 ${S.s}일차)`, `<table class="rp-kv">${tr([['SPI · CPI', `${SPI.toFixed(2)} · ${CPI.toFixed(2)}`], ['계획 기성 · 실적 기성 · 실투입비', `${won(S.PVs)} · ${won(S.EV)} · ${won(S.AC)}`], ['추세 기준 예상 준공', `${Math.ceil(S.Tf)}일 (${lateF > 0 ? lateF + '일 지연' : -lateF + '일 여유'})`], ['실적 입력', evOv.size ? `공정 ${evOv.size}개 직접 입력` : `가정 시나리오 '${pl}'`]])}</table>`); }
+  if (on('scn') && scnLast && scnEv.length) { const L = scnLast;
+    p3 += sec('scn', N(), '지연 시나리오', `<p class="mut" style="margin:0 0 6px">${scnEv.map(e => { const a = m.acts.find(x => x.id === e.id), R = REASONS.find(x => x[0] === e.reason) || REASONS[0]; return `${R[2]}: ${esc(a ? a.name : e.id)} +${e.days}일`; }).join(' · ')}</p>
+      <table class="rp-t"><thead><tr><th>만회 방법</th><th class="r">공기</th><th class="r">조치 비용</th><th class="r">지체상금</th><th class="r">총비용</th></tr></thead><tbody>${L.rows.map(x => `<tr class="${x.best ? 'best' : ''}"><td>${x.lab}</td><td class="r">${Math.round(x.T)}일</td><td class="r">${won(x.cum)}</td><td class="r">${won(x.pen)}</td><td class="r b">${won(x.total)}</td></tr>`).join('')}</tbody></table>`); }
+  if (on('sign')) p3 += `<section class="rp-sec rp-sign"><table><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td></td><td></td><td></td></tr></table></section>`;
+  const foot = pg => `<footer class="rp-foot"><span>FASTLINE · fastline-wheat.vercel.app</span><span>최소비용 크래싱(CPM) 자동 계산 · 계약 조건은 검토자 확인 필요</span><span>${pg}</span></footer>`;
+  const pages = [head + p1, p2, p2b, p3].filter((h, i) => i === 0 || h.trim());
+  return pages.map((h, i) => `<div class="pg">${i ? `<div class="rp-run">${esc(name)} · 공기단축 검토 보고서</div>` : ''}${h}${foot(`${i + 1} / ${pages.length}`)}</div>`).join('');
+}
+function repXlsx() {
+  if (!window.XLSX) return;
+  const D = repData(), { m, sn, ev, c, pen, opt, rOpt } = D, wb = XLSX.utils.book_new();
+  const add = (name, aoa, cols) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if (cols) ws['!cols'] = cols.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add('요약', [['FASTLINE 공기단축 검토', ''], ['현장', ($('#projName') || {}).textContent || ''], ['작성일', ymd()], [], ['착공일', c.start], ['계약 공기 (일)', c.contract], ['계약금액 (억원)', c.amount], ['지체상금률 (1/1,000)', c.rate], ['하루 지체상금 (만원)', pen], ['간접비 (만원/일)', c.indirect], [],
+    ['정상 공기 (일)', ev[0].T], ['권고 단축 (일)', opt], ['권고 공기 (일)', ev[opt].T], ['단축 비용 (만원)', ev[opt].cum], ['지체상금 (만원)', ev[opt].pen], ['총비용 (만원)', ev[opt].total], ['총비용 절감 (만원)', ev[0].total - ev[opt].total]], [22, 40]);
+  add('단축일별 비용', [['단축 (일)', '공기 (일)', '단축 공정', '이번 단계 비용 (만원)', '누적 단축 비용 (만원)', '지연 (일)', '지체상금 (만원)', '간접비 (만원)', '총비용 (만원)']].concat(ev.map((e, k) => [k, e.T, sn[k].set.map(i => m.acts[i].id).join('+'), sn[k].cost || 0, e.cum, e.late, e.pen, e.ind, e.total])), [9, 9, 18, 18, 18, 9, 14, 12, 14]);
+  add('CPM (권고안)', [['ID', '공정', '선행', '정상 기간', '단축 한계', '권고 기간', 'ES', 'EF', 'LS', 'LF', '여유', '주공정', '비용경사 (만원/일)']].concat(m.order.map(i => { const a = m.acts[i]; return [a.id, a.name, a.pi.map(j => m.acts[j].id).join(','), a.dn, a.dc, sn[opt].d[i], rOpt.ES[i], rOpt.EF[i], rOpt.LS[i], rOpt.LF[i], rOpt.TF[i], rOpt.crit[i] ? 'Y' : '', isFinite(a.slope) ? Math.round(a.slope * 10) / 10 : '']; })), [6, 24, 10, 9, 9, 9, 7, 7, 7, 7, 7, 7, 16]);
+  const W = workdays(c.start, ev[opt].T + 5), r = rOpt;
+  add('달력 일정', [['ID', '공정', '착수일', '완료일', '작업일']].concat(m.order.slice().sort((a, b) => r.ES[a] - r.ES[b]).map(i => [m.acts[i].id, m.acts[i].name, dk(W[Math.floor(r.ES[i])]), dk(W[Math.max(0, Math.ceil(r.EF[i]) - 1)]), sn[opt].d[i]])), [6, 24, 12, 12, 8]);
+  XLSX.writeFile(wb, `FASTLINE_공기단축검토_${ymd().replace(/\./g, '')}.xlsx`);
+}
+{
+  const modal = $('#repModal'), body = $('#repBody');
+  $('#repSecs').innerHTML = REP_SECS.map(([k, lab]) => `<label class="rp-chip"><input type="checkbox" data-k="${k}" checked><span>${lab}</span></label>`).join('');
+  const draw = () => { body.innerHTML = repHTML(); };
+  $('#repSecs').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; e.target.checked ? repOn.add(k) : repOn.delete(k); draw(); });
+  $('#repBtn').onclick = () => { if (!FL.net || !FL.net.acts.length) return; draw(); modal.hidden = false; document.documentElement.classList.add('rp-open'); $('#repPdf').focus(); };
+  const close = () => { modal.hidden = true; document.documentElement.classList.remove('rp-open'); };
+  $('#repClose').onclick = close; modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+  $('#repPdf').onclick = () => { const t = document.title; document.title = `FASTLINE_공기단축검토_${ymd().replace(/\./g, '')}`; addEventListener('afterprint', () => { document.title = t; }, { once: true }); window.print(); };
+  $('#repXls').onclick = repXlsx;
+}
+
 window.FLPRO = { showTab, loadDemo, crashG, sched, model };
 })();
